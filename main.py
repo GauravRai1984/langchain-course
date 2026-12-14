@@ -1,9 +1,20 @@
 from dotenv import load_dotenv
 from langchain_core.prompts import PromptTemplate
 from langchain_openai import ChatOpenAI
+from langchain_ollama import ChatOllama
 import os
 
 load_dotenv()
+
+from langchain_core.runnables import RunnableLambda
+from langchain_core.tracers.langchain import wait_for_all_tracers
+
+print("Tracing:", os.getenv("LANGSMITH_TRACING"))
+print("API key loaded:", bool(os.getenv("LANGSMITH_API_KEY")))
+
+check = RunnableLambda(lambda text: text)
+check.invoke("hello", config={"run_name": "langsmith-smoke-test"})
+wait_for_all_tracers()
 
 
 def main():
@@ -29,7 +40,10 @@ In 2002, Musk founded and became CEO and chief engineer of SpaceX, a space techn
         input_variables=["information"], template=summary_template
     )
 
-    llm = ChatOpenAI(temperature=0, model="gpt-5")
+    # llm = ChatOpenAI(model="gpt-6.2-sol")
+    llm = ChatOllama(model="gemma3:270m",
+    num_predict=120,
+    repeat_penalty=1.15,)
     chain = summary_prompt_template | llm
     response = chain.invoke(input={"information": information})
     print(response.content)
